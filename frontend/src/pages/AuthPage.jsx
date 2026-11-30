@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import { Link, useSearchParams } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
 import { api } from "../api";
+import ThemeToggle from "../components/ThemeToggle";
 
 const initReg = {
   username: "", password: "", confirmPassword: "",
@@ -12,8 +14,9 @@ const initReg = {
 
 export default function AuthPage() {
   const { login } = useAuth();
-  const [tab, setTab] = useState("login");
-  const [role, setRole] = useState("TOURIST");
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(() => searchParams.get("mode") === "register" ? "register" : "login");
+  const [role, setRole] = useState(() => searchParams.get("role")?.toUpperCase() === "ADMIN" ? "ADMIN" : "TOURIST");
   const [loginForm, setLoginForm] = useState({ username: "", password: "" });
   const [regForm, setRegForm] = useState(initReg);
   const [err, setErr] = useState("");
@@ -65,38 +68,82 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="auth-root">
-      <div className="auth-card" style={{ maxWidth: tab === "register" ? 600 : 440 }}>
-        <div className="auth-logo">
-          <div className="logo-icon">🛡️</div>
-          <h1>Safe<span>Trail</span></h1>
-          <p>Smart Tourist Safety Monitoring System</p>
+    <div className="auth-root auth-split">
+      <aside className="auth-story" aria-label="SafeTrail introduction and home navigation">
+        <div className="auth-story-header">
+          <div className="auth-story-actions">
+            <Link className="auth-home-link" to="/"><span aria-hidden="true">←</span> Back to home</Link>
+            <ThemeToggle className="theme-toggle-auth" />
+          </div>
+          <Link className="auth-story-brand" to="/" aria-label="SafeTrail home">
+            <span className="auth-story-mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none">
+                <path d="M16 3.5 26 7v7.4c0 6.4-4.1 11.6-10 14.1-5.9-2.5-10-7.7-10-14.1V7l10-3.5Z" fill="currentColor" />
+                <path d="m11.5 15.8 3 3 6.3-6.4" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <span>Safe<span>Trail</span></span>
+          </Link>
         </div>
 
-        <div className="auth-tabs">
-          <div className={`auth-tab ${tab === "login" ? "active" : ""}`} onClick={() => { setTab("login"); setErr(""); setSuccess(""); }}>Sign In</div>
-          <div className={`auth-tab ${tab === "register" ? "active" : ""}`} onClick={() => { setTab("register"); setErr(""); setSuccess(""); }}>Register as Tourist</div>
+        <div className="auth-story-content">
+          <p className="auth-story-kicker">SMART TOURIST SAFETY PLATFORM</p>
+          <h2>Every journey deserves <span>a clearer safety plan.</span></h2>
+          <p className="auth-story-description">
+            Keep traveler identity and trip details together. Share a location update when needed, raise an in-app alert, and give authorized teams a clearer view of submitted information.
+          </p>
+          <div className="auth-story-features">
+            <div><span>01</span><strong>Traveler profiles and trip plans</strong></div>
+            <div><span>02</span><strong>Location updates and risk signals</strong></div>
+            <div><span>03</span><strong>Incident review for authorized teams</strong></div>
+          </div>
+        </div>
+
+        <div className="auth-story-footer">
+          <p className="auth-story-footnote">For urgent assistance, contact local emergency services directly.</p>
+        </div>
+      </aside>
+
+      <section className="auth-panel" aria-label="Account access">
+      <div className="auth-card" style={{ maxWidth: tab === "register" ? 600 : 440 }}>
+        <div className="auth-logo">
+          <div className="logo-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3 20 6v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </div>
+          <h1>Safe<span>Trail</span></h1>
+          <p>Smart Tourist Safety Platform</p>
+        </div>
+
+        <div className="auth-tabs" role="tablist" aria-label="Account options">
+          <button type="button" role="tab" aria-selected={tab === "login"} className={`auth-tab ${tab === "login" ? "active" : ""}`} onClick={() => { setTab("login"); setErr(""); setSuccess(""); }}>Sign In</button>
+          <button type="button" role="tab" aria-selected={tab === "register"} className={`auth-tab ${tab === "register" ? "active" : ""}`} onClick={() => { setTab("register"); setErr(""); setSuccess(""); }}>Register as Tourist</button>
         </div>
 
         {/* ── LOGIN ── */}
         {tab === "login" && (
           <>
             <div className="auth-role-select">
-              <div className={`role-option ${role === "TOURIST" ? "selected" : ""}`} onClick={() => setRole("TOURIST")}>
-                <div className="role-icon">🧳</div>
+              <button type="button" className={`role-option ${role === "TOURIST" ? "selected" : ""}`} aria-pressed={role === "TOURIST"} onClick={() => setRole("TOURIST")}>
+                <div className="role-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="4" y="7" width="16" height="13" rx="2" /><path d="M9 7V5a3 3 0 0 1 6 0v2M8 11v5m8-5v5" />
+                  </svg>
+                </div>
                 <div className="role-name">Tourist</div>
-              </div>
-              <div className={`role-option ${role === "ADMIN" ? "selected" : ""}`} onClick={() => setRole("ADMIN")}>
-                <div className="role-icon">👮</div>
+              </button>
+              <button type="button" className={`role-option ${role === "ADMIN" ? "selected" : ""}`} aria-pressed={role === "ADMIN"} onClick={() => setRole("ADMIN")}>
+                <div className="role-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 3 20 6v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z" /><path d="M9 12h6m-3-3v6" />
+                  </svg>
+                </div>
                 <div className="role-name">Admin</div>
-              </div>
+              </button>
             </div>
-            {role === "ADMIN" && (
-              <div className="banner info" style={{ marginBottom: 14, fontSize: 12 }}>
-                🔑 Default admin: <strong>admin</strong> / <strong>admin123</strong>
-              </div>
-            )}
-            {err && <div className="banner error">⚠️ {err}</div>}
+            {err && <div className="banner error" role="alert">{err}</div>}
             <form onSubmit={handleLogin}>
               <div className="form-group" style={{ marginBottom: 14 }}>
                 <label>Username</label>
@@ -111,7 +158,7 @@ export default function AuthPage() {
               </button>
             </form>
             <p style={{ textAlign: "center", marginTop: 16, fontSize: 12, color: "var(--muted)" }}>
-              New tourist? <span style={{ color: "var(--accent)", cursor: "pointer" }} onClick={() => setTab("register")}>Register here →</span>
+              New tourist? <button type="button" className="text-link" onClick={() => setTab("register")}>Register here →</button>
             </p>
           </>
         )}
@@ -120,10 +167,10 @@ export default function AuthPage() {
         {tab === "register" && (
           <>
             <div className="banner info" style={{ marginBottom: 18, fontSize: 12 }}>
-              🧳 Fill in your details below. Your Tourist Digital ID will be auto-generated using blockchain hashing.
+              Create your traveler profile and receive a unique digital profile ID.
             </div>
-            {err && <div className="banner error">⚠️ {err}</div>}
-            {success && <div className="banner success">✅ {success}</div>}
+            {err && <div className="banner error" role="alert">{err}</div>}
+            {success && <div className="banner success" role="status">{success}</div>}
             <form onSubmit={handleRegister}>
 
               <div className="section-title" style={{ marginBottom: 12 }}>Account Credentials</div>
@@ -200,15 +247,16 @@ export default function AuthPage() {
               <button className="btn btn-primary" type="submit" disabled={loading} style={{ width: "100%", justifyContent: "center" }}>
                 {loading
                   ? <><span className="spinner" style={{ width: 14, height: 14 }} /> Creating your account...</>
-                  : "🛡️ Register & Get My Digital Tourist ID"}
+                  : "Register and create my traveler profile"}
               </button>
             </form>
             <p style={{ textAlign: "center", marginTop: 16, fontSize: 12, color: "var(--muted)" }}>
-              Already registered? <span style={{ color: "var(--accent)", cursor: "pointer" }} onClick={() => setTab("login")}>Sign in →</span>
+              Already registered? <button type="button" className="text-link" onClick={() => setTab("login")}>Sign in →</button>
             </p>
           </>
         )}
       </div>
+      </section>
     </div>
   );
 }
