@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import MapView from "../components/MapView";
 
 const zoneColors = { SAFE: "badge-safe", RISK: "badge-risk", RESTRICTED: "badge-warn" };
 
@@ -9,10 +10,14 @@ export default function GeoFence() {
   const [tab, setTab] = useState("list");
   const [form, setForm] = useState({ name: "", centerLat: "", centerLng: "", radius: "", zoneType: "SAFE" });
   const [msg, setMsg] = useState(null);
+  const [loadError, setLoadError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    api.getGeoFences().then(setZones).catch(() => {}).finally(() => setLoading(false));
+    api.getGeoFences()
+      .then(setZones)
+      .catch(error => setLoadError(error.message))
+      .finally(() => setLoading(false));
   }, []);
 
   const flash = (m, type = "success") => { setMsg({ m, type }); setTimeout(() => setMsg(null), 3000); };
@@ -48,15 +53,26 @@ export default function GeoFence() {
       </div>
 
       {msg && <div className={`banner ${msg.type}`}>{msg.m}</div>}
+      {loadError && <div className="banner error" role="alert">Could not load zones: {loadError}</div>}
 
-      <div className="tabs">
-        <div className={`tab ${tab === "list" ? "active" : ""}`} onClick={() => setTab("list")}>All Zones</div>
-        <div className={`tab ${tab === "new" ? "active" : ""}`} onClick={() => setTab("new")}>Add Zone</div>
+      <div className="tabs" role="tablist" aria-label="Geofence views">
+        <button type="button" role="tab" aria-selected={tab === "list"} className={`tab ${tab === "list" ? "active" : ""}`} onClick={() => setTab("list")}>All Zones</button>
+        <button type="button" role="tab" aria-selected={tab === "new"} className={`tab ${tab === "new" ? "active" : ""}`} onClick={() => setTab("new")}>Add Zone</button>
       </div>
 
       {tab === "list" && (
         loading ? <div className="loading"><div className="spinner" />Loading...</div> : (
           <div className="card">
+            <div className="card-header">
+              <div>
+                <h3>Configured zones</h3>
+                <p className="muted-copy">Application boundaries, not official safety advisories.</p>
+              </div>
+            </div>
+            <div className="map-panel map-panel-compact">
+              <MapView zones={zones} center={[20.5937, 78.9629]} zoom={5} label="Map of configured geofence zones" />
+              {zones.length === 0 && <div className="map-empty-note">No zones are configured yet.</div>}
+            </div>
             <div className="table-wrap">
               <table>
                 <thead>
@@ -75,7 +91,7 @@ export default function GeoFence() {
                   ))}
                   {zones.length === 0 && (
                     <tr><td colSpan={6}>
-                      <div className="empty-state"><div className="empty-icon">📍</div><p>No geofence zones defined</p></div>
+                      <div className="empty-state"><p>No geofence zones defined</p></div>
                     </td></tr>
                   )}
                 </tbody>
