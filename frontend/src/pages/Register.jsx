@@ -31,7 +31,7 @@ export default function Register() {
       <div className="page-header">
         <div className="page-header-left">
           <h1>Register Tourist</h1>
-          <p>Add a new tourist — a blockchain hash will be auto-generated</p>
+          <p>Add a traveler profile and create its digital identity record</p>
         </div>
       </div>
 
