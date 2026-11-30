@@ -1,4 +1,4 @@
-const BASE = import.meta.env.VITE_API_URL;
+const BASE = (import.meta.env.VITE_API_URL || "http://localhost:8081/api").replace(/\/+$/, "");
 
 const getToken = () => localStorage.getItem("st_token");
 
@@ -8,63 +8,110 @@ const headers = (extra = {}) => ({
   ...extra,
 });
 
-const ok = async (r) => {
-  if (!r.ok) {
-    const err = await r.json().catch(() => ({ error: r.statusText }));
-    throw new Error(err.error || r.statusText);
+const request = async (path, options = {}) => {
+  let response;
+  try {
+    response = await fetch(`${BASE}${path}`, options);
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error(
+        "Cannot connect to SafeTrail. Check that the backend is running and VITE_API_URL is correct.",
+        { cause: error },
+      );
+    }
+    throw error;
   }
-  return r;
+
+  if (!response.ok) {
+    const body = await response.text();
+    let message = response.statusText || "Request failed";
+    if (body) {
+      try {
+        const parsed = JSON.parse(body);
+        message = parsed.error || parsed.message || message;
+      } catch {
+        message = body;
+      }
+    }
+    throw Object.assign(new Error(message), { status: response.status });
+  }
+  return response;
 };
 
-const get  = (url) => fetch(url, { headers: headers() }).then(ok).then(r => r.json());
-const post = (url, body) => fetch(url, { method: "POST", headers: headers(), body: JSON.stringify(body) }).then(ok).then(r => r.json());
-const put  = (url, body) => fetch(url, { method: "PUT",  headers: headers(), body: body ? JSON.stringify(body) : undefined }).then(ok).then(r => r.json());
-const postText = (url) => fetch(url, { method: "POST", headers: headers() }).then(ok).then(r => r.text());
+const json = async (path, options) => {
+  const response = await request(path, options);
+  if (response.status === 204) return null;
+  const body = await response.text();
+  return body ? JSON.parse(body) : null;
+};
+
+const get = (path) => json(path, { headers: headers() });
+const post = (path, body) => json(path, {
+  method: "POST",
+  headers: headers(),
+  body: JSON.stringify(body),
+});
+const put = (path, body) => json(path, {
+  method: "PUT",
+  headers: headers(),
+  ...(body ? { body: JSON.stringify(body) } : {}),
+});
+const postText = async (path) => (await request(path, {
+  method: "POST",
+  headers: headers(),
+})).text();
+const idPath = (id) => encodeURIComponent(id);
+const coordinates = (lat, lng) => new URLSearchParams({
+  lat: String(lat),
+  lng: String(lng),
+}).toString();
 
 export const api = {
   // Auth
-  login:    (data) => post(`${BASE}/auth/login`, data),
-  register: (data) => post(`${BASE}/auth/register`, data),
-  getMe:    () => get(`${BASE}/auth/me`),
+  login: (data) => post("/auth/login", data),
+  register: (data) => post("/auth/register", data),
+  getMe: () => get("/auth/me"),
 
   // Dashboard
-  getDashboard: () => get(`${BASE}/dashboard/summary`),
+  getDashboard: () => get("/dashboard/summary"),
 
   // Tourists
-  getTourists:      () => get(`${BASE}/tourists`),
-  registerTourist:  (data) => post(`${BASE}/tourists/register`, data),
-  triggerPanic:     (id, lat, lng) => postText(`${BASE}/tourists/panic/${id}?lat=${lat}&lng=${lng}`),
-  updateLocation:   (id, lat, lng) => postText(`${BASE}/tourists/location/${id}?lat=${lat}&lng=${lng}`),
+  getTourists: () => get("/tourists"),
+  getTourist: (id) => get(`/tourists/${idPath(id)}`),
+  registerTourist: (data) => post("/tourists/register", data),
+  triggerPanic: (id, lat, lng) => postText(`/tourists/panic/${idPath(id)}?${coordinates(lat, lng)}`),
+  updateLocation: (id, lat, lng) => postText(`/tourists/location/${idPath(id)}?${coordinates(lat, lng)}`),
 
   // Alerts
-  getAlerts:          () => get(`${BASE}/alerts`),
-  getAlertsByTourist: (id) => get(`${BASE}/alerts/${id}`),
+  getAlerts: () => get("/alerts"),
+  getAlertsByTourist: (id) => get(`/alerts/${idPath(id)}`),
+  createInfoAlert: (data) => post("/alerts/info", data),
 
   // Incidents
-  getIncidents:          () => get(`${BASE}/incidents`),
-  getIncidentsByTourist: (id) => get(`${BASE}/incidents/${id}`),
-  createIncident:        (data) => post(`${BASE}/incidents`, data),
-  updateIncidentStatus:  (id, status) => put(`${BASE}/incidents/${id}?status=${status}`),
+  getIncidents: () => get("/incidents"),
+  getIncidentsByTourist: (id) => get(`/incidents/${idPath(id)}`),
+  createIncident: (data) => post("/incidents", data),
+  updateIncidentStatus: (id, status) => put(`/incidents/${idPath(id)}?${new URLSearchParams({ status })}`),
 
   // Trips
-  getAllTrips: () => get(`${BASE}/trips`),
-  getTrips:   (touristId) => get(`${BASE}/trips/${touristId}`),
-  createTrip: (data) => post(`${BASE}/trips`, data),
+  getAllTrips: () => get("/trips"),
+  getTrips: (touristId) => get(`/trips/${idPath(touristId)}`),
+  createTrip: (data) => post("/trips", data),
 
   // GeoFence
-  getGeoFences:   () => get(`${BASE}/geofence`),
-  createGeoFence: (data) => post(`${BASE}/geofence`, data),
+  getGeoFences: () => get("/geofence"),
+  createGeoFence: (data) => post("/geofence", data),
 
   // Emergency Contacts
-  getContacts: (touristId) => get(`${BASE}/contacts/${touristId}`),
-  addContact:  (data) => post(`${BASE}/contacts`, data),
+  getContacts: (touristId) => get(`/contacts/${idPath(touristId)}`),
+  addContact: (data) => post("/contacts", data),
 
   // Admin
-  getAdminTourists:  () => get(`${BASE}/admin/tourists`),
-  getAdminAlerts:    () => get(`${BASE}/admin/alerts`),
-  getPanicAlerts:    () => get(`${BASE}/admin/panic`),
-  getAdminIncidents: () => get(`${BASE}/admin/incidents`),
+  getAdminTourists: () => get("/admin/tourists"),
+  getAdminAlerts: () => get("/admin/alerts"),
+  getPanicAlerts: () => get("/admin/panic"),
+  getAdminIncidents: () => get("/admin/incidents"),
 
   // Blockchain
-  getBlockchain: () => get(`${BASE}/blockchain`),
+  getBlockchain: () => get("/blockchain"),
 };
