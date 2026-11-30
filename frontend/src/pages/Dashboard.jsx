@@ -1,31 +1,50 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
+import MapView from "../components/MapView";
 
 export default function Dashboard() {
   const { isAdmin, user } = useAuth();
   const [data, setData] = useState(null);
   const [alerts, setAlerts] = useState([]);
   const [tourist, setTourist] = useState(null);
+  const [tourists, setTourists] = useState([]);
+  const [zones, setZones] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState(null);
 
   useEffect(() => {
     if (isAdmin) {
-      Promise.all([api.getDashboard(), api.getAlerts()])
-        .then(([d, a]) => { setData(d); setAlerts(a.slice(0, 5)); })
+      Promise.all([api.getDashboard(), api.getAlerts(), api.getTourists(), api.getGeoFences()])
+        .then(([d, a, t, z]) => {
+          setData(d);
+          setAlerts(a.slice(0, 5));
+          setTourists(t);
+          setZones(z);
+        })
         .catch(e => setErr(e.message))
         .finally(() => setLoading(false));
     } else {
       const tid = user?.touristId;
       Promise.all([
         tid ? api.getAlertsByTourist(tid) : Promise.resolve([]),
-        tid ? api.getTourists().then(list => list.find(t => String(t.id) === String(tid)) || null) : Promise.resolve(null),
+        tid ? api.getTourist(tid) : Promise.resolve(null),
       ]).then(([a, t]) => { setAlerts(a.slice(0, 5)); setTourist(t); })
         .catch(e => setErr(e.message))
         .finally(() => setLoading(false));
     }
   }, [isAdmin, user]);
+
+  const adminLocations = tourists
+    .filter(t => t.currentLatitude != null && t.currentLongitude != null
+      && !(Number(t.currentLatitude) === 0 && Number(t.currentLongitude) === 0))
+    .map(t => ({
+      label: t.fullName,
+      detail: `${t.destination || "Destination not set"} · ${t.safetyStatus || "SAFE"}`,
+      lat: Number(t.currentLatitude),
+      lng: Number(t.currentLongitude),
+      status: t.safetyStatus || "SAFE",
+    }));
 
   if (loading) return <div className="loading"><div className="spinner" />Loading dashboard...</div>;
   if (err) return <div className="banner error" style={{ margin: 20 }}>❌ Failed to load: {err}</div>;
@@ -39,7 +58,7 @@ export default function Dashboard() {
           <p>Your personal safety overview</p>
         </div>
         <div className="topbar-right">
-          <div className="topbar-badge">🟢 System Online</div>
+          <div className="topbar-badge">📍 Location updates are on demand</div>
           {user?.touristId && <div className="topbar-badge">🧳 ID: #{user.touristId}</div>}
         </div>
       </div>
@@ -86,6 +105,39 @@ export default function Dashboard() {
         </div>
       )}
 
+      {tourist && (
+        <section className="section">
+          <div className="map-section-heading">
+            <div>
+              <div className="section-title">Last shared location</div>
+              <p className="muted-copy">Only coordinates you explicitly submit appear here.</p>
+            </div>
+          </div>
+          <div className="card map-panel">
+            <MapView
+              locations={tourist.currentLatitude != null && tourist.currentLongitude != null
+                && !(Number(tourist.currentLatitude) === 0 && Number(tourist.currentLongitude) === 0)
+                ? [{
+                  label: "Last shared location",
+                  detail: tourist.destination || "Traveler location",
+                  lat: Number(tourist.currentLatitude),
+                  lng: Number(tourist.currentLongitude),
+                  status: tourist.safetyStatus || "SAFE",
+                }]
+                : []}
+              center={[20.5937, 78.9629]}
+              zoom={5}
+              label="Map of your last shared location"
+            />
+            {!(tourist.currentLatitude != null && tourist.currentLongitude != null
+              && !(Number(tourist.currentLatitude) === 0 && Number(tourist.currentLongitude) === 0)) && (
+              <div className="map-empty-note">No location update has been submitted for this profile.</div>
+            )}
+          </div>
+          <p className="map-disclaimer">SafeTrail does not collect location in the background.</p>
+        </section>
+      )}
+
       <div className="section">
         <div className="section-title">My Recent Alerts</div>
         <div className="card">
@@ -118,10 +170,10 @@ export default function Dashboard() {
       <div className="page-header">
         <div className="page-header-left">
           <h1>Admin Dashboard</h1>
-          <p>Real-time overview of all tourist safety metrics</p>
+          <p>Operational overview of submitted traveler records and safety activity</p>
         </div>
         <div className="topbar-right">
-          <div className="topbar-badge">🟢 System Online</div>
+          <div className="topbar-badge">🛡️ Safety operations overview</div>
         </div>
       </div>
 
@@ -143,7 +195,7 @@ export default function Dashboard() {
             <div className="stat-icon">🚨</div>
             <div className="label">Panic Alerts</div>
             <div className="value">{data.panicCount}</div>
-            <div className="trend">Active emergencies</div>
+            <div className="trend">Panic alerts recorded</div>
           </div>
           <div className="stat-card success">
             <div className="stat-icon">🔔</div>
@@ -153,6 +205,29 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+
+      <section className="section">
+        <div className="map-section-heading">
+          <div>
+            <div className="section-title">Regional overview</div>
+            <p className="muted-copy">Traveler-shared locations and configured application zones.</p>
+          </div>
+          <span className="map-count">{adminLocations.length} shared location{adminLocations.length === 1 ? "" : "s"}</span>
+        </div>
+        <div className="card map-panel">
+          <MapView
+            locations={adminLocations}
+            zones={zones}
+            center={[20.5937, 78.9629]}
+            zoom={5}
+            label="Map of traveler-shared locations and configured zones"
+          />
+          {adminLocations.length === 0 && (
+            <div className="map-empty-note">No traveler locations have been shared yet.</div>
+          )}
+        </div>
+        <p className="map-disclaimer">Locations appear only after a traveler submits an update. This is not continuous tracking.</p>
+      </section>
 
       <div className="section">
         <div className="section-title">Recent Alerts</div>
