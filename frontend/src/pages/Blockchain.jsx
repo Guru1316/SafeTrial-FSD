@@ -13,15 +13,15 @@ export default function Blockchain() {
     <div className="animate-in">
       <div className="page-header">
         <div className="page-header-left">
-          <h1>Blockchain Ledger</h1>
-          <p>Tamper-proof SHA-256 hash chain of all system events — {blocks.length} blocks</p>
+          <h1>Audit Ledger</h1>
+          <p>Hash-linked record of selected system events — {blocks.length} entries</p>
         </div>
         <button className="btn btn-ghost" onClick={() => { setLoading(true); api.getBlockchain().then(setBlocks).finally(() => setLoading(false)); }}>
           🔄 Refresh
         </button>
       </div>
 
-      {loading ? <div className="loading"><div className="spinner" />Loading blockchain...</div> : (
+      {loading ? <div className="loading"><div className="spinner" />Loading audit ledger...</div> : (
         <div className="card">
           <div className="table-wrap">
             <table>
@@ -29,7 +29,7 @@ export default function Blockchain() {
                 <tr><th>#</th><th>Data</th><th>Hash</th><th>Previous Hash</th><th>Timestamp</th></tr>
               </thead>
               <tbody>
-                {blocks.map((b, i) => (
+                {blocks.map(b => (
                   <tr key={b.id}>
                     <td style={{ color: "var(--accent)", fontWeight: 700 }}>{b.id}</td>
                     <td style={{ fontWeight: 500, color: "var(--text)" }}>{b.data}</td>
@@ -40,7 +40,7 @@ export default function Blockchain() {
                 ))}
                 {blocks.length === 0 && (
                   <tr><td colSpan={5}>
-                    <div className="empty-state"><div className="empty-icon">🔗</div><p>No blockchain records yet. Register a tourist to create the first block.</p></div>
+                    <div className="empty-state"><div className="empty-icon">🔗</div><p>No audit entries yet. Register a traveler to create the first record.</p></div>
                   </td></tr>
                 )}
               </tbody>
