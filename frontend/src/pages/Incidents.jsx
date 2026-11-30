@@ -42,7 +42,7 @@ export default function Incidents() {
     <div className="animate-in">
       <div className="page-header">
         <div className="page-header-left">
-          <h1>Incidents (E-FIR)</h1>
+          <h1>Incident Reports</h1>
           <p>File and manage incident reports</p>
         </div>
         <button className="btn btn-primary" onClick={() => setTab(tab === "new" ? "list" : "new")}>
