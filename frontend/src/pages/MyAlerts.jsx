@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 export default function MyAlerts() {
   const { user } = useAuth();
   const [alerts, setAlerts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(user?.touristId));
   const touristId = user?.touristId;
 
   useEffect(() => {
-    if (!touristId) { setLoading(false); return; }
+    if (!touristId) return;
     api.getAlertsByTourist(touristId).then(setAlerts).catch(() => {}).finally(() => setLoading(false));
   }, [touristId]);
 
