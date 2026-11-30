@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 const statusBadge = { OPEN: "badge-open", INVESTIGATING: "badge-investigating", CLOSED: "badge-closed" };
 
 export default function MyIncidents() {
   const { user } = useAuth();
   const [incidents, setIncidents] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(user?.touristId));
   const [tab, setTab] = useState("list");
   const [form, setForm] = useState({ title: "", description: "" });
   const [msg, setMsg] = useState(null);
@@ -15,7 +15,7 @@ export default function MyIncidents() {
   const touristId = user?.touristId;
 
   useEffect(() => {
-    if (!touristId) { setLoading(false); return; }
+    if (!touristId) return;
     api.getIncidentsByTourist(touristId).then(setIncidents).catch(() => {}).finally(() => setLoading(false));
   }, [touristId]);
 
