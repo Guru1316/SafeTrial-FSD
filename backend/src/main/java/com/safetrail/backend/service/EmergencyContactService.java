@@ -15,6 +15,7 @@ public class EmergencyContactService {
 
     // ✅ Add Contact
     public EmergencyContact addContact(EmergencyContact contact) {
+        contact.setId(null);
         return repository.save(contact);
     }
 
