@@ -31,33 +31,50 @@ Thumbs.db
 # 🟢 ENV / SECRETS
 ###################################
 .env
+.env.*
+!.env.example
+!.env.sample
+*.env
+*.env.*
+!*.env.example
+!*.env.sample
 application.yml
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
 
 ###################################
 # 🟢 PYTHON (AI SERVICE)
 ###################################
-/ai-service/__pycache__/
-*.pyc
-*.pyo
-*.pyd
+__pycache__/
+*.py[cod]
 
 # Virtual Environment
-/ai-service/venv/
-/ai-service/.venv/
+venv/
+.venv/
+
+# Python test and tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
 
 ###################################
 # 🟢 REACT FRONTEND
 ###################################
-/frontend/node_modules/
-/frontend/dist/
-/frontend/build/
+node_modules/
+dist/
+build/
+.vite/
+.eslintcache/
 
-# React Env Files
-/frontend/.env
-/frontend/.env.local
-/frontend/.env.development.local
-/frontend/.env.test.local
-/frontend/.env.production.local
+# Frontend test output
+coverage/
+.nyc_output/
 
 ###################################
 # 🟢 LOG FILES
@@ -78,3 +95,6 @@ yarn-error.log*
 ###################################
 *.tmp
 *.bak
+
+# Local SafeTrail backend credentials
+/backend/SafeTrial-FSD-Backend.env
