@@ -15,6 +15,7 @@ public class TripPlanService {
 
     // ✅ Create Trip
     public TripPlan createTrip(TripPlan trip) {
+        trip.setId(null);
         trip.setStatus("PLANNED");
         return repository.save(trip);
     }
