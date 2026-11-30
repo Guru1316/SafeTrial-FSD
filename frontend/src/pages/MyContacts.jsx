@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 export default function MyContacts() {
   const { user } = useAuth();
   const [contacts, setContacts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(user?.touristId));
   const [tab, setTab] = useState("list");
   const [form, setForm] = useState({ name: "", phone: "", relation: "" });
   const [msg, setMsg] = useState(null);
@@ -13,7 +13,7 @@ export default function MyContacts() {
   const touristId = user?.touristId;
 
   useEffect(() => {
-    if (!touristId) { setLoading(false); return; }
+    if (!touristId) return;
     api.getContacts(touristId).then(setContacts).catch(() => {}).finally(() => setLoading(false));
   }, [touristId]);
 
