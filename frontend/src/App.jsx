@@ -1,7 +1,11 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { useState } from "react";
+import { AuthProvider } from "./context/AuthContext";
+import { ThemeProvider } from "./context/ThemeContext";
+import { useAuth } from "./context/useAuth";
 import Sidebar from "./components/Sidebar";
 import AuthPage from "./pages/AuthPage";
+import LandingPage from "./pages/LandingPage";
 import Dashboard from "./pages/Dashboard";
 import Tourists from "./pages/Tourists";
 import Register from "./pages/Register";
@@ -21,7 +25,7 @@ import MyLocation from "./pages/MyLocation";
 function AdminRoute({ children }) {
   const { user, isAdmin } = useAuth();
   if (!user) return <Navigate to="/auth" replace />;
-  if (!isAdmin) return <Navigate to="/" replace />;
+  if (!isAdmin) return <Navigate to="/dashboard" replace />;
   return children;
 }
 
@@ -32,20 +36,54 @@ function ProtectedRoute({ children }) {
 }
 
 function AuthPageGuard() {
-  const { user } = useAuth();
-  if (user) return <Navigate to="/" replace />;
+  const { user, loading } = useAuth();
+  if (loading) return <div className="loading" role="status"><div className="spinner" />Checking your session...</div>;
+  if (user) return <Navigate to="/dashboard" replace />;
   return <AuthPage />;
 }
 
+function ShieldMark() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3 20 6v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
 function AppLayout() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  if (loading) return <div className="loading" role="status"><div className="spinner" />Checking your session...</div>;
   if (!user) return <Navigate to="/auth" replace />;
   return (
-    <div className="layout">
-      <Sidebar />
+    <div className={`layout${mobileNavOpen ? " nav-open" : ""}`}>
+      <Sidebar onNavigate={() => setMobileNavOpen(false)} />
+      {mobileNavOpen && (
+        <button
+          className="nav-backdrop"
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
       <main className="main">
+        <div className="mobile-topbar">
+          <button
+            className="mobile-menu-toggle"
+            type="button"
+            aria-label={mobileNavOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={mobileNavOpen}
+            aria-controls="app-sidebar"
+            onClick={() => setMobileNavOpen(open => !open)}
+          >
+            <span aria-hidden="true">{mobileNavOpen ? "×" : "☰"}</span>
+          </button>
+          <div className="mobile-brand"><span className="logo-mark"><ShieldMark /></span>Safe<span>Trail</span></div>
+          <span className="mobile-role">{user.role}</span>
+        </div>
         <Routes>
-          <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/tourists" element={<AdminRoute><Tourists /></AdminRoute>} />
           <Route path="/register" element={<AdminRoute><Register /></AdminRoute>} />
           <Route path="/alerts" element={<AdminRoute><Alerts /></AdminRoute>} />
@@ -60,7 +98,7 @@ function AppLayout() {
           <Route path="/my-incidents" element={<ProtectedRoute><MyIncidents /></ProtectedRoute>} />
           <Route path="/my-contacts" element={<ProtectedRoute><MyContacts /></ProtectedRoute>} />
           <Route path="/my-location" element={<ProtectedRoute><MyLocation /></ProtectedRoute>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </main>
     </div>
@@ -69,13 +107,16 @@ function AppLayout() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/auth" element={<AuthPageGuard />} />
-          <Route path="/*" element={<AppLayout />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/auth" element={<AuthPageGuard />} />
+            <Route path="/*" element={<AppLayout />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
