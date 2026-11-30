@@ -17,6 +17,7 @@ public class IncidentService {
     // ✅ Create Incident
     public IncidentReport createIncident(IncidentReport incident) {
 
+        incident.setId(null);
         incident.setStatus("OPEN");
         incident.setCreatedAt(LocalDateTime.now());
 
