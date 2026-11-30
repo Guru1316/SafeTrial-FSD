@@ -12,13 +12,19 @@ import com.safetrail.backend.repository.TouristRepository;
 import com.safetrail.backend.util.GeoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class TouristService {
+
+    private static final Logger log = LoggerFactory.getLogger(TouristService.class);
 
     @Autowired
     private TouristRepository repository;
@@ -81,6 +87,10 @@ public class TouristService {
         return repository.findAll();
     }
 
+    public Optional<Tourist> getById(Long touristId) {
+        return repository.findById(touristId);
+    }
+
     // =========================
     // 🚨 PANIC TRIGGER
     // =========================
@@ -122,11 +132,13 @@ public class TouristService {
         Tourist tourist = repository.findById(touristId)
                 .orElseThrow(() -> new RuntimeException("Tourist not found"));
 
+        LocalDateTime previousLocationUpdate = tourist.getLastUpdated();
         tourist.setCurrentLatitude(lat);
         tourist.setCurrentLongitude(lng);
         tourist.setLastUpdated(LocalDateTime.now());
 
         boolean riskDetected = false;
+        boolean aiAvailable = true;
 
         // =========================
         // 🔍 GEOFENCE CHECK
@@ -165,7 +177,9 @@ public class TouristService {
         // =========================
         try {
             Map<String, Object> aiResult = aiService.analyze(
-                    tourist.getLastUpdated().toString()
+                    previousLocationUpdate != null
+                            ? previousLocationUpdate.atZone(ZoneId.systemDefault()).toOffsetDateTime().toString()
+                            : null
             );
 
             if (aiResult != null) {
@@ -191,7 +205,8 @@ public class TouristService {
             }
 
         } catch (Exception e) {
-            System.out.println("AI service unavailable (safe fallback)");
+            aiAvailable = false;
+            log.warn("AI risk analysis unavailable for tourist {}", touristId, e);
         }
 
         // =========================
@@ -208,6 +223,8 @@ public class TouristService {
         // 🔗 Blockchain Log
         blockchainService.addBlock("Location updated for Tourist ID: " + touristId);
 
-        return "📍 Location updated + geofence + AI checked";
+        return aiAvailable
+                ? "Location updated; geofence and AI checks completed."
+                : "Location updated; geofence check completed, but AI analysis is currently unavailable.";
     }
 }
