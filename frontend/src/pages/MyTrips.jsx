@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 const statusBadge = { PLANNED: "badge-planned", ACTIVE: "badge-active", COMPLETED: "badge-completed" };
 
 export default function MyTrips() {
   const { user } = useAuth();
   const [trips, setTrips] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(user?.touristId));
   const [tab, setTab] = useState("list");
   const [form, setForm] = useState({ source: "", destination: "", routeDetails: "", transportMode: "CAR", status: "PLANNED" });
   const [msg, setMsg] = useState(null);
@@ -16,7 +16,7 @@ export default function MyTrips() {
   const touristId = user?.touristId;
 
   useEffect(() => {
-    if (!touristId) { setLoading(false); return; }
+    if (!touristId) return;
     api.getTrips(touristId).then(setTrips).catch(() => setTrips([])).finally(() => setLoading(false));
   }, [touristId]);
 
